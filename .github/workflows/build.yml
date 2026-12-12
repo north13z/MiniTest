@@ -1,0 +1,26 @@
+name: Construire MiniTest
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - name: Créer le projet Xcode
+        run: brew install xcodegen && xcodegen generate
+      - name: Compiler sans signature
+        run: |
+          xcodebuild -project MiniTest.xcodeproj -scheme MiniTest \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Fabriquer le fichier ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/MiniTest.app Payload/
+          zip -qr MiniTest.ipa Payload
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MiniTest
+          path: MiniTest.ipa
